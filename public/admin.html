@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>M27 // COMMAND ARCHIVE (ADMIN)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Share+Tech+Mono&family=VT323&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/css/m27.css" />
+  <style>
+    .admin-table-wrap {
+      overflow-x: auto;
+      margin-top: 20px;
+      border: 1px solid var(--green-border);
+    }
+    table.admin-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      text-align: left;
+    }
+    .admin-table th,
+    .admin-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(0, 255, 65, 0.14);
+      white-space: nowrap;
+    }
+    .admin-table th {
+      background: rgba(0, 255, 65, 0.08);
+      color: var(--green-primary);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    .admin-table tr:hover td {
+      background: rgba(0, 255, 65, 0.04);
+    }
+    .admin-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="crt-scanlines" aria-hidden="true"></div>
+  <div class="crt-vignette" aria-hidden="true"></div>
+
+  <header class="hud-bar">
+    <div class="hud-left">
+      <span class="hud-tag"><span class="hud-dot"></span> M27 COMMAND ARCHIVE</span>
+      <span class="hud-meta">μLEARN VISAT // ORGANIZER CONSOLE</span>
+    </div>
+    <div class="hud-right">
+      <a href="/" class="hud-btn">[PUBLIC PORTAL]</a>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <section class="stage active" style="max-width: 1120px;">
+      <div class="terminal-box">
+        <div class="classified-banner">
+          <span>RESTRICTED ADMINISTRATIVE INTERFACE</span>
+          <span class="stamp" id="admin-auth-badge">LOCKED</span>
+        </div>
+
+        <!-- Login Form -->
+        <form id="admin-login-form">
+          <p class="term-line">ENTER M27 COMMAND PASSKEY TO ACCESS AGENT REGISTRY.</p>
+          <div class="input-group" style="margin-top: 14px;">
+            <input
+              type="password"
+              id="admin-key-input"
+              class="term-input"
+              placeholder="ADMIN PASSKEY..."
+              required
+              style="text-transform: none; letter-spacing: 0.08em;"
+            />
+            <button type="submit" class="m27-btn">[AUTHENTICATE]</button>
+          </div>
+          <div id="admin-login-msg" class="feedback-msg"></div>
+        </form>
+
+        <!-- Dashboard -->
+        <div id="admin-dashboard" style="display: none;">
+          <div class="admin-controls">
+            <div>
+              <span class="hud-meta">REGISTERED AGENTS: </span>
+              <strong id="agent-count" style="color: var(--green-primary); font-size: 1.2rem;">0</strong>
+              <span class="hud-meta" style="margin-left: 18px;">RECRUITMENT STATUS: </span>
+              <span id="admin-rec-status" class="stamp green">OPEN</span>
+            </div>
+
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+              <button type="button" id="btn-refresh" class="m27-btn ghost">[REFRESH]</button>
+              <button type="button" id="btn-toggle-recruitment" class="m27-btn danger">[CLOSE RECRUITMENT]</button>
+              <button type="button" id="btn-export-csv" class="m27-btn">[EXPORT CSV]</button>
+            </div>
+          </div>
+
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Agent ID</th>
+                  <th>Full Name</th>
+                  <th>Email</th>
+                  <th>Department</th>
+                  <th>Academic Year</th>
+                  <th>Codename</th>
+                  <th>Registered At (UTC)</th>
+                </tr>
+              </thead>
+              <tbody id="admin-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      let adminKey = "";
+      let recruitmentOpen = true;
+
+      const loginForm = document.getElementById("admin-login-form");
+      const keyInput = document.getElementById("admin-key-input");
+      const loginMsg = document.getElementById("admin-login-msg");
+      const authBadge = document.getElementById("admin-auth-badge");
+      const dashboard = document.getElementById("admin-dashboard");
+      const agentCount = document.getElementById("agent-count");
+      const recStatus = document.getElementById("admin-rec-status");
+      const btnToggleRec = document.getElementById("btn-toggle-recruitment");
+      const btnExportCsv = document.getElementById("btn-export-csv");
+      const btnRefresh = document.getElementById("btn-refresh");
+      const tbody = document.getElementById("admin-tbody");
+
+      async function loadRegistrations() {
+        const res = await fetch("/api/admin/registrations", {
+          headers: { "X-Admin-Key": adminKey },
+        });
+        if (!res.ok) {
+          throw new Error("UNAUTHORIZED");
+        }
+        const data = await res.json();
+        recruitmentOpen = Boolean(data.recruitmentOpen);
+        agentCount.textContent = String(data.count || 0);
+        updateStatusBadge();
+
+        tbody.innerHTML = "";
+        if (!data.registrations || data.registrations.length === 0) {
+          const tr = document.createElement("tr");
+          tr.innerHTML = '<td colspan="7" style="color: var(--text-muted); text-align: center;">NO AGENTS ENROLLED YET.</td>';
+          tbody.appendChild(tr);
+          return;
+        }
+
+        for (const r of data.registrations) {
+          const tr = document.createElement("tr");
+          const cells = [r.agentId, r.fullName, r.email, r.department, r.academicYear, r.codename || "-", r.createdAt];
+          cells.forEach((val, idx) => {
+            const td = document.createElement("td");
+            td.textContent = val;
+            if (idx === 0) td.style.color = "var(--green-primary)";
+            tr.appendChild(td);
+          });
+          tbody.appendChild(tr);
+        }
+      }
+
+      function updateStatusBadge() {
+        if (recruitmentOpen) {
+          recStatus.textContent = "OPEN";
+          recStatus.className = "stamp green";
+          btnToggleRec.textContent = "[CLOSE RECRUITMENT]";
+          btnToggleRec.className = "m27-btn danger";
+        } else {
+          recStatus.textContent = "CLOSED";
+          recStatus.className = "stamp";
+          btnToggleRec.textContent = "[OPEN RECRUITMENT]";
+          btnToggleRec.className = "m27-btn";
+        }
+      }
+
+      loginForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        adminKey = keyInput.value.trim();
+        loginMsg.className = "feedback-msg";
+        loginMsg.textContent = "VERIFYING PASSKEY...";
+        try {
+          await loadRegistrations();
+          loginForm.style.display = "none";
+          dashboard.style.display = "block";
+          authBadge.textContent = "AUTHORIZED";
+          authBadge.className = "stamp green";
+        } catch {
+          loginMsg.className = "feedback-msg error";
+          loginMsg.textContent = "ACCESS DENIED. INVALID ADMIN PASSKEY.";
+        }
+      });
+
+      btnRefresh.addEventListener("click", () => loadRegistrations().catch(() => {}));
+
+      btnToggleRec.addEventListener("click", async () => {
+        const res = await fetch("/api/admin/recruitment", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Admin-Key": adminKey,
+          },
+          body: JSON.stringify({ open: !recruitmentOpen }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          recruitmentOpen = Boolean(data.recruitmentOpen);
+          updateStatusBadge();
+        }
+      });
+
+      btnExportCsv.addEventListener("click", async () => {
+        const res = await fetch("/api/admin/export.csv", {
+          headers: { "X-Admin-Key": adminKey },
+        });
+        if (!res.ok) return;
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "m27-agents-export.csv";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      });
+    })();
+  </script>
+</body>
+</html>

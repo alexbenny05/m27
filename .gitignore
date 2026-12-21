@@ -1,0 +1,8 @@
+.env
+.m27_secret
+.m27_admin_key
+m27_data.db*
+m27_test.db*
+__pycache__/
+*.pyc
+.vercel/

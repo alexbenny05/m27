@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>M27 // SIGNAL DETECTED</title>
+  <meta name="description" content="M27 – MISSION 2027 | Classified Recruitment Portal by μLEARN VISAT" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Share+Tech+Mono&family=VT323&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/css/m27.css" />
+</head>
+<body class="crt-flicker">
+  <!-- 3D / WebGL Background & Matrix Transition Layer -->
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+  <canvas id="matrix-overlay" aria-hidden="true"></canvas>
+  <div class="crt-scanlines" aria-hidden="true"></div>
+  <div class="crt-vignette" aria-hidden="true"></div>
+
+  <!-- Persistent Top HUD -->
+  <header class="hud-bar" role="banner">
+    <div class="hud-left">
+      <span class="hud-tag">
+        <span id="hud-dot" class="hud-dot red"></span>
+        <span id="hud-channel">CHANNEL: UNVERIFIED</span>
+      </span>
+      <span class="hud-meta" id="hud-clearance">CLEARANCE: UNAUTHORIZED</span>
+    </div>
+    <div class="hud-right">
+      <span class="hud-meta">SYS: M27-NODE-2026</span>
+      <button type="button" id="audio-toggle" class="hud-btn" aria-pressed="false">
+        [AUDIO: OFF]
+      </button>
+    </div>
+  </header>
+
+  <main class="app-shell" id="main-content">
+    <!-- ==================================================================
+         STAGE 1A: THE DISCOVERY PORTAL (OPENING SCREEN)
+         ================================================================== -->
+    <section id="stage-discovery" class="stage active" aria-label="Discovery Portal">
+      <div class="terminal-box">
+        <div class="classified-banner">
+          <span>NODE // 00-VISAT-ENCRYPTED</span>
+          <span class="stamp">ACCESS: RESTRICTED</span>
+        </div>
+
+        <div id="discovery-lines" class="term-lines" aria-live="polite"></div>
+
+        <div id="discovery-actions" class="btn-row" style="display: none;">
+          <button type="button" id="btn-continue" class="m27-btn">[CONTINUE]</button>
+          <button type="button" id="btn-disconnect" class="m27-btn danger">[DISCONNECT]</button>
+        </div>
+
+        <div id="disconnect-panel" style="display: none;">
+          <p class="term-line alert">CHANNEL TERMINATED. TRACE WIPED. YOU WERE NEVER HERE.</p>
+          <div class="btn-row">
+            <button type="button" id="btn-reconnect" class="m27-btn ghost">[RE-ESTABLISH SIGNAL]</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================================
+         STAGE 1B: THE PUZZLE / DECRYPTION CHALLENGE
+         ================================================================== -->
+    <section id="stage-puzzle" class="stage" aria-label="Decryption Challenge">
+      <div class="terminal-box">
+        <div class="classified-banner">
+          <span>M27 INTELLIGENCE DIVISION // FILE NO: 2027-001</span>
+          <span class="stamp">STATUS: CLASSIFIED</span>
+        </div>
+
+        <div class="puzzle-grid">
+          <div class="term-lines" style="min-height: auto;">
+            <p class="term-line">M27 INTELLIGENCE DIVISION</p>
+            <p class="term-line">FILE NO: 2027-001</p>
+            <p class="term-line">SUBJECT: HUMAN COGNITIVE DECLINE</p>
+            <p class="term-line alert">STATUS: CLASSIFIED</p>
+            <p class="term-line muted" style="margin-top: 10px;">A MESSAGE HAS BEEN RECOVERED. DECRYPTION REQUIRED FOR ACCESS.</p>
+          </div>
+
+          <div class="cipher-block" aria-label="Encrypted message">
+            <div>THE SYSTEM DOES NOT NEED TO CONTROL YOUR BODY.</div>
+            <div>IT ONLY NEEDS TO CONTROL WHAT YOU PAY ATTENTION TO.</div>
+            <br />
+            <div>THE MORE YOU CONSUME, THE LESS YOU QUESTION.</div>
+            <div>THE MORE YOU SCROLL, THE LESS YOU THINK.</div>
+            <br />
+            <div>FIND WHAT IS MISSING.</div>
+            <div class="cipher-word" aria-label="C blank R I O S I T Y">C _ R I O S I T Y</div>
+          </div>
+
+          <form id="puzzle-form" novalidate>
+            <label for="puzzle-input" class="puzzle-question" style="display: block;">
+              WHAT IS THE ONE THING THE SYSTEM CANNOT TAKE UNLESS YOU SURRENDER IT?
+            </label>
+            <div class="input-group">
+              <input
+                type="text"
+                id="puzzle-input"
+                class="term-input"
+                placeholder="ENTER DECRYPTION KEY..."
+                autocomplete="off"
+                spellcheck="false"
+                required
+              />
+              <button type="submit" id="btn-decrypt" class="m27-btn">[DECRYPT]</button>
+            </div>
+            <div id="puzzle-feedback" class="feedback-msg" role="status" aria-live="polite"></div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================================
+         STAGE 1C: DECRYPTION SUCCESS SCREEN
+         ================================================================== -->
+    <section id="stage-decrypted" class="stage" aria-label="Decryption Successful">
+      <div class="terminal-box">
+        <div class="classified-banner">
+          <span>SIGNAL VERIFIED</span>
+          <span class="stamp green">CLEARANCE: TEMPORARILY GRANTED</span>
+        </div>
+        <div id="decrypted-lines" class="term-lines" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- ==================================================================
+         STAGE 2: THE M27 STORY TERMINAL
+         ================================================================== -->
+    <section id="stage-terminal" class="stage" aria-label="M27 Story Terminal">
+      <div class="story-terminal-wrap">
+        <div class="story-header">
+          <span class="hud-tag">
+            <span class="hud-dot"></span>
+            <span>CLASSIFIED TRANSMISSION // M27-ARCHIVE</span>
+          </span>
+          <button type="button" id="btn-skip-story" class="hud-btn">[SKIP TRANSMISSION &gt;&gt;]</button>
+        </div>
+
+        <div id="story-screen" class="story-screen" tabindex="0" aria-live="polite"></div>
+
+        <div id="protocol-box" class="protocol-box" style="display: none;">
+          <pre id="protocol-summary">M27 RECRUITMENT PROTOCOL
+
+STATUS: OPEN
+AGENTS REQUIRED: LIMITED
+MISSION PERIOD: 25.12.2026 – 31.12.2026
+
+YOUR NEXT CHAPTER STARTS HERE.</pre>
+          <button type="button" id="btn-initiate-recruitment" class="m27-btn large">
+            [INITIATE RECRUITMENT]
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================================
+         STAGE 3: RECRUITMENT DOSSIER & REGISTRATION INTERFACE
+         ================================================================== -->
+    <section id="stage-recruitment" class="stage" aria-label="M27 Recruitment Dossier">
+      <div class="terminal-box">
+        <div class="classified-banner">
+          <span>μLEARN VISAT // SPECIAL INITIATIVE</span>
+          <span class="stamp green" id="recruitment-status-stamp">RECRUITMENT: OPEN</span>
+        </div>
+
+        <!-- Hero & Original M27 Agency Insignia -->
+        <div class="dossier-hero">
+          <div>
+            <div class="hud-meta">CLASSIFIED DOSSIER // 25.12.2026 – 31.12.2026</div>
+            <h1 class="dossier-title">M27 — MISSION 2027</h1>
+            <p class="dossier-tagline">"DON'T JUST ENTER 2027. BECOME SOMEONE NEW."</p>
+            <p class="dossier-subtagline">Seven Days. Seven Missions. A New Beginning.</p>
+            <p class="dossier-intro">
+              M27 is a seven-day personal development mission designed to help you reclaim your attention,
+              build meaningful habits, improve focus, learn something useful, and prepare yourself for the year ahead.
+              You will receive seven missions through official <strong>μLEARN VISAT</strong> email communications.
+              Complete each mission, submit your evidence by replying to the dispatch, and build your personal
+              mission dossier for 2027. <span class="redacted" title="Verified Protocol">NO PORTAL LOGIN REQUIRED.</span>
+            </p>
+          </div>
+
+          <div class="emblem-box" aria-label="M27 Intelligence Agency Emblem">
+            <!-- Original M27 Agency Insignia SVG -->
+            <svg viewBox="0 0 120 120" width="96" height="96" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="M27 Emblem">
+              <polygon points="60,6 108,33 108,87 60,114 12,87 12,33" stroke="#00FF41" stroke-width="2" fill="rgba(0,255,65,0.04)" />
+              <polygon points="60,15 100,38 100,82 60,105 20,82 20,38" stroke="#008F11" stroke-width="1" stroke-dasharray="4 3" />
+              <circle cx="60" cy="60" r="24" stroke="#00FF41" stroke-width="1.5" />
+              <path d="M36 60 H48 M72 60 H84 M60 36 V44 M60 76 V84" stroke="#00FF41" stroke-width="1.5" />
+              <text x="60" y="65" text-anchor="middle" fill="#00FF41" font-family="monospace" font-size="16" font-weight="bold" letter-spacing="2">M27</text>
+              <text x="60" y="96" text-anchor="middle" fill="#7a9482" font-family="monospace" font-size="7" letter-spacing="2">VISAT//2027</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Seven Missions -->
+        <div class="section-heading">
+          <h2>SEVEN-DAY MISSION DIRECTIVES</h2>
+          <span class="hud-meta">DELIVERY: EMAIL DISPATCH</span>
+        </div>
+
+        <div id="missions-grid" class="missions-grid">
+          <article class="mission-card">
+            <div class="mission-day"><span>DAY 01 // 25 DEC</span><span>FILE: M27-01</span></div>
+            <h3 class="mission-code">OPERATION: REBIRTH</h3>
+            <p class="mission-desc">Discover the person you want to become.</p>
+          </article>
+          <article class="mission-card">
+            <div class="mission-day"><span>DAY 02 // 26 DEC</span><span>FILE: M27-02</span></div>
+            <h3 class="mission-code">OPERATION: ELIMINATE</h3>
+            <p class="mission-desc">Identify and eliminate distractions.</p>
+          </article>
+          <article class="mission-card">
+            <div class="mission-day"><span>DAY 03 // 27 DEC</span><span>FILE: M27-03</span></div>
+            <h3 class="mission-code">OPERATION: DEEP FOCUS</h3>
+            <p class="mission-desc">Reclaim your ability to concentrate.</p>
+          </article>
+          <article class="mission-card">
+            <div class="mission-day"><span>DAY 04 // 28 DEC</span><span>FILE: M27-04</span></div>
+            <h3 class="mission-code">OPERATION: KNOWLEDGE</h3>
+            <p class="mission-desc">Acquire and apply new knowledge.</p>
+          </article>
+          <article class="mission-card">
+            <div class="mission-day"><span>DAY 05 // 29 DEC</span><span>FILE: M27-05</span></div>
+            <h3 class="mission-code">OPERATION: SYSTEM</h3>
+            <p class="mission-desc">Design a habit that supports your growth.</p>
+          </article>
+          <article class="mission-card">
+            <div class="mission-day"><span>DAY 06 // 30 DEC</span><span>FILE: M27-06</span></div>
+            <h3 class="mission-code">OPERATION: RESET</h3>
+            <p class="mission-desc">Organize your environment.</p>
+          </article>
+          <article class="mission-card">
+            <div class="mission-day"><span>DAY 07 // 31 DEC</span><span>FILE: M27-07</span></div>
+            <h3 class="mission-code">OPERATION: LEGACY</h3>
+            <p class="mission-desc">Create your personal mission directive for 2027.</p>
+          </article>
+        </div>
+
+        <!-- Personnel Enrollment / Registration -->
+        <div class="reg-panel" id="enrollment-container">
+          <div class="section-heading">
+            <h2>PERSONNEL ENROLLMENT</h2>
+            <span class="hud-meta">M27 RECRUITMENT DIVISION</span>
+          </div>
+
+          <!-- Closed Notice (shown if recruitment is closed) -->
+          <div id="recruitment-closed-box" class="closed-notice" style="display: none;">
+            <pre>RECRUITMENT WINDOW CLOSED.
+
+M27 HAS STOPPED ACCEPTING NEW AGENTS.
+
+REGISTERED AGENTS:
+STAND BY FOR YOUR FIRST TRANSMISSION.</pre>
+          </div>
+
+          <!-- Registration Form (shown if recruitment is open) -->
+          <div id="registration-form-wrap">
+            <div class="reg-header-block">
+              <pre>PERSONNEL ENROLLMENT
+M27 RECRUITMENT DIVISION
+APPLICATION FOR AGENT STATUS</pre>
+            </div>
+
+            <form id="registration-form" novalidate>
+              <!-- Anti-spam honeypot -->
+              <input type="text" name="website" id="hp-website" class="hp-field" tabindex="-1" autocomplete="off" />
+
+              <div class="form-grid">
+                <div class="form-field">
+                  <label class="form-label" for="reg-fullname">Full Name <span class="req">*</span></label>
+                  <input type="text" id="reg-fullname" class="term-input" placeholder="E.G. AARAV MENON" required maxlength="100" />
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="reg-email">Email Address <span class="req">*</span></label>
+                  <input type="email" id="reg-email" class="term-input" placeholder="AGENT@DOMAIN.COM" required maxlength="160" />
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="reg-dept">Department / Branch <span class="req">*</span></label>
+                  <input type="text" id="reg-dept" class="term-input" placeholder="E.G. CSE / ECE / ME" required maxlength="80" />
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="reg-year">Academic Year <span class="req">*</span></label>
+                  <select id="reg-year" class="term-select" required>
+                    <option value="">-- SELECT ACADEMIC YEAR --</option>
+                    <option value="1st Year">1st Year</option>
+                    <option value="2nd Year">2nd Year</option>
+                    <option value="3rd Year">3rd Year</option>
+                    <option value="4th Year">4th Year</option>
+                    <option value="PG / Other">PG / Other</option>
+                  </select>
+                </div>
+
+                <div class="form-field full">
+                  <label class="form-label" for="reg-codename">Preferred Agent Codename (Optional)</label>
+                  <input type="text" id="reg-codename" class="term-input" placeholder="E.G. CIPHER-7" maxlength="32" />
+                </div>
+
+                <div class="form-field full">
+                  <label class="checkbox-row" for="reg-agree">
+                    <input type="checkbox" id="reg-agree" required />
+                    <span>
+                      I understand that M27 is a seven-day personal development experience and agree to receive
+                      mission communications through the official μLEARN VISAT email address.
+                    </span>
+                  </label>
+                </div>
+              </div>
+
+              <div id="reg-feedback" class="feedback-msg" role="status" aria-live="polite"></div>
+
+              <div class="btn-row">
+                <button type="submit" id="btn-submit-app" class="m27-btn large">[SUBMIT APPLICATION]</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Confirmation Screen (shown after successful registration) -->
+        <div id="confirmation-panel" class="clearance-card" style="display: none; margin-top: 28px;">
+          <div class="classified-banner" style="justify-content: center; border-bottom-color: var(--green-primary);">
+            <span class="stamp green">CLEARANCE CONFIRMED</span>
+          </div>
+
+          <pre class="term-lines" style="min-height: auto; text-align: center; margin: 12px 0;">APPLICATION APPROVED.
+
+AGENT STATUS: RECRUIT
+CLEARANCE: LEVEL 01
+MISSION COMMENCEMENT: 25 DECEMBER 2026</pre>
+
+          <div class="agent-id-display">
+            <span class="hud-meta">AGENT ID:</span>
+            <span id="confirmed-agent-id" class="agent-id-value">M27-AG-001</span>
+            <button type="button" id="btn-copy-id" class="m27-btn">[COPY ID]</button>
+          </div>
+          <div id="copy-feedback" class="feedback-msg success" style="margin-top: 4px;"></div>
+
+          <pre class="term-lines" style="min-height: auto; text-align: center; margin: 12px 0;">YOUR RECRUITMENT IS COMPLETE.
+STAND BY FOR YOUR FIRST TRANSMISSION.
+WELCOME TO M27.</pre>
+
+          <p class="dossier-intro" style="margin: 18px auto 0; font-size: 0.92rem; color: var(--text-muted);">
+            All seven mission briefings will arrive through your registered email address from
+            <span id="mulearn@visat.ac.in" style="color: var(--green-primary);">μLEARN VISAT</span>.
+            You do not need to log in to this website again. Submit each mission by replying to the official dispatch.
+          </p>
+        </div>
+
+        <footer class="portal-footer">
+          M27: MISSION 2027 // ORGANIZED BY μLEARN VISAT // DISPATCH CONTACT: <span id="footer-org-email">CONFIGURING...</span>
+        </footer>
+      </div>
+    </section>
+  </main>
+
+  <script src="/vendor/three.min.js"></script>
+  <script src="/js/audio.js"></script>
+  <script src="/js/three-scenes.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
